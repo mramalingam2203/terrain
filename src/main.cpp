@@ -222,7 +222,6 @@ void createTerrainMesh(
     vertices.clear();
     indices.clear();
 
-
     // --------------------------------------------------------
     // Vertex format:
     //
@@ -231,13 +230,31 @@ void createTerrainMesh(
     //
     // normal
     // nx, ny, nz
-    //
     // --------------------------------------------------------
 
     vertices.reserve(
         terrain.sampleCount() * 6
     );
 
+    // --------------------------------------------------------
+    // Terrain grid spacing
+    // --------------------------------------------------------
+
+    float dx =
+        terrain.width > 1
+            ? terrain.sizeX /
+              static_cast<float>(
+                  terrain.width - 1
+              )
+            : 1.0f;
+
+    float dz =
+        terrain.height > 1
+            ? terrain.sizeZ /
+              static_cast<float>(
+                  terrain.height - 1
+              )
+            : 1.0f;
 
     // --------------------------------------------------------
     // Generate vertices
@@ -260,35 +277,101 @@ void createTerrainMesh(
             float height =
                 terrain.at(x, z);
 
+            // ------------------------------------------------
+            // Determine neighboring samples.
+            //
+            // Clamp at the boundary so that we don't access
+            // outside the height field.
+            // ------------------------------------------------
+
+            int leftX =
+                std::max(x - 1, 0);
+
+            int rightX =
+                std::min(
+                    x + 1,
+                    terrain.width - 1
+                );
+
+            int downZ =
+                std::max(z - 1, 0);
+
+            int upZ =
+                std::min(
+                    z + 1,
+                    terrain.height - 1
+                );
 
             // ------------------------------------------------
-            // Temporary normal
-            //
-            // Proper normal calculation will be introduced
-            // in the next stage.
+            // Neighboring heights
+            // ------------------------------------------------
+
+            float hLeft =
+                terrain.at(
+                    leftX,
+                    z
+                );
+
+            float hRight =
+                terrain.at(
+                    rightX,
+                    z
+                );
+
+            float hDown =
+                terrain.at(
+                    x,
+                    downZ
+                );
+
+            float hUp =
+                terrain.at(
+                    x,
+                    upZ
+                );
+
+            // ------------------------------------------------
+            // Estimate terrain slopes
+            // ------------------------------------------------
+
+            float dhdx =
+                (hRight - hLeft) /
+                (2.0f * dx);
+
+            float dhdz =
+                (hUp - hDown) /
+                (2.0f * dz);
+
+            // ------------------------------------------------
+            // Construct normal
             // ------------------------------------------------
 
             glm::vec3 normal =
-                glm::vec3(
-                    0.0f,
-                    1.0f,
-                    0.0f
+                glm::normalize(
+                    glm::vec3(
+                        -dhdx,
+                        1.0f,
+                        -dhdz
+                    )
                 );
 
-
+            // ------------------------------------------------
             // Position
+            // ------------------------------------------------
+
             vertices.push_back(worldX);
             vertices.push_back(height);
             vertices.push_back(worldZ);
 
-
+            // ------------------------------------------------
             // Normal
+            // ------------------------------------------------
+
             vertices.push_back(normal.x);
             vertices.push_back(normal.y);
             vertices.push_back(normal.z);
         }
     }
-
 
     // --------------------------------------------------------
     // Generate triangle indices
@@ -309,17 +392,17 @@ void createTerrainMesh(
                 topLeft + 1;
 
             unsigned int bottomLeft =
-                (z + 1) * terrain.width + x;
+                (z + 1) *
+                terrain.width +
+                x;
 
             unsigned int bottomRight =
                 bottomLeft + 1;
-
 
             // First triangle
             indices.push_back(topLeft);
             indices.push_back(bottomLeft);
             indices.push_back(topRight);
-
 
             // Second triangle
             indices.push_back(topRight);
@@ -330,9 +413,34 @@ void createTerrainMesh(
 }
 
 
-// ============================================================
-// Main
-// ============================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 int main()
 {
